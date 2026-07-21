@@ -1,0 +1,51 @@
+# discovery-service/src/main/resources/application.yml
+spring:
+  application:
+    name: discovery-service
+
+  # Security configuration (optional - for Eureka dashboard authentication)
+  security:
+    user:
+      name: admin
+      password: admin123
+
+server:
+  port: 5555
+
+eureka:
+  instance:
+    hostname: localhost
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 30
+    lease-expiration-duration-in-seconds: 90
+
+  client:
+    register-with-eureka: false    # Don't register itself
+    fetch-registry: false          # Don't fetch registry
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
+
+  server:
+    enable-self-preservation: true  # Keep instances alive during network issues
+    eviction-interval-timer-in-ms: 60000
+    renewal-percent-threshold: 0.85
+
+# Actuator endpoints for monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+# Custom info for dashboard
+info:
+  app:
+    name: ${spring.application.name}
+    description: TransportPro Service Discovery
+    version: 1.0.0
