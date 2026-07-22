@@ -170,6 +170,19 @@ services:
     networks:
       - transport-network
 
+  # ---------- Angular Frontend ----------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: transport-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - transport-network
+
 volumes:
   postgres_data:
   mongodb_data:
