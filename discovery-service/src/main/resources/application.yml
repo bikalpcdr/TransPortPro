@@ -23,7 +23,7 @@ eureka:
     register-with-eureka: false    # Don't register itself
     fetch-registry: false          # Don't fetch registry
     service-url:
-      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
+      defaultZone: http://admin:admin123@${eureka.instance.hostname}:${server.port}/eureka/
 
   server:
     enable-self-preservation: true  # Keep instances alive during network issues

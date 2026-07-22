@@ -30,8 +30,8 @@ public class AuthenticationFilter implements GatewayFilter, Ordered {
     private String secret;
 
     private final List<String> openEndpoints = List.of(
-            "/auth/login",
-            "/auth/register",
+            "/user-service/auth/login",
+            "/user-service/auth/register",
             "/actuator/health",
             "/swagger-ui.html",
             "/v3/api-docs"

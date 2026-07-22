@@ -9,6 +9,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import reactor.core.publisher.Mono;
 
+import java.util.Objects;
+
 /**
  * @author bikalpa.chaudharii
  * @project TransPortPro
@@ -19,10 +21,11 @@ public class GatewayConfig {
     @Bean
     public RouteLocator customRouteLocator(RouteLocatorBuilder builder) {
         return builder.routes()
-                // User Service Routes
-                .route("user-service", r -> r
-                        .path("/api/users/**", "/auth/**")
+                // User Service - Auth Routes: /user-service/auth/** -> /auth/**
+                .route("user-service-auth", r -> r
+                        .path("/user-service/auth/**")
                         .filters(f -> f
+                                .rewritePath("/user-service/(?<segment>.*)", "/${segment}")
                                 .circuitBreaker(config -> config
                                         .setName("userServiceCircuitBreaker")
                                         .setFallbackUri("forward:/fallback/users"))
@@ -34,10 +37,24 @@ public class GatewayConfig {
                                         .setKeyResolver(userKeyResolver())))
                         .uri("lb://USER-SERVICE"))
 
-                // Driver Service Routes
-                .route("driver-service", r -> r
-                        .path("/api/drivers/**")
+                // User Service - User Routes: /user-service/api/users/** -> /api/users/**
+                .route("user-service-users", r -> r
+                        .path("/user-service/api/users/**")
                         .filters(f -> f
+                                .rewritePath("/user-service/(?<segment>.*)", "/${segment}")
+                                .circuitBreaker(config -> config
+                                        .setName("userServiceCircuitBreaker")
+                                        .setFallbackUri("forward:/fallback/users"))
+                                .requestRateLimiter(config -> config
+                                        .setRateLimiter(redisRateLimiter())
+                                        .setKeyResolver(userKeyResolver())))
+                        .uri("lb://USER-SERVICE"))
+
+                // Driver Service Routes: /driver-service/api/drivers/** -> /api/drivers/**
+                .route("driver-service", r -> r
+                        .path("/driver-service/api/drivers/**")
+                        .filters(f -> f
+                                .rewritePath("/driver-service/(?<segment>.*)", "/${segment}")
                                 .circuitBreaker(config -> config
                                         .setName("driverServiceCircuitBreaker")
                                         .setFallbackUri("forward:/fallback/drivers"))
@@ -46,10 +63,11 @@ public class GatewayConfig {
                                         .setKeyResolver(userKeyResolver())))
                         .uri("lb://DRIVER-SERVICE"))
 
-                // Booking Service Routes
+                // Booking Service Routes: /booking-service/api/bookings/** -> /api/bookings/**
                 .route("booking-service", r -> r
-                        .path("/api/bookings/**")
+                        .path("/booking-service/api/bookings/**")
                         .filters(f -> f
+                                .rewritePath("/booking-service/(?<segment>.*)", "/${segment}")
                                 .circuitBreaker(config -> config
                                         .setName("bookingServiceCircuitBreaker")
                                         .setFallbackUri("forward:/fallback/bookings"))
@@ -58,19 +76,21 @@ public class GatewayConfig {
                                         .setKeyResolver(userKeyResolver())))
                         .uri("lb://BOOKING-SERVICE"))
 
-                // Matching Service Routes
+                // Matching Service Routes: /matching-service/api/matching/** -> /api/matching/**
                 .route("matching-service", r -> r
-                        .path("/api/matching/**")
+                        .path("/matching-service/api/matching/**")
                         .filters(f -> f
+                                .rewritePath("/matching-service/(?<segment>.*)", "/${segment}")
                                 .circuitBreaker(config -> config
                                         .setName("matchingServiceCircuitBreaker")
                                         .setFallbackUri("forward:/fallback/matching")))
                         .uri("lb://MATCHING-SERVICE"))
 
-                // Payment Service Routes
+                // Payment Service Routes: /payment-service/api/payments/** -> /api/payments/**
                 .route("payment-service", r -> r
-                        .path("/api/payments/**")
+                        .path("/payment-service/api/payments/**")
                         .filters(f -> f
+                                .rewritePath("/payment-service/(?<segment>.*)", "/${segment}")
                                 .circuitBreaker(config -> config
                                         .setName("paymentServiceCircuitBreaker")
                                         .setFallbackUri("forward:/fallback/payments"))
@@ -79,22 +99,27 @@ public class GatewayConfig {
                                         .setKeyResolver(userKeyResolver())))
                         .uri("lb://PAYMENT-SERVICE"))
 
-                // Tracking Service REST Routes
+                // Tracking Service REST Routes: /tracking-service/api/tracking/** -> /api/tracking/**
                 .route("tracking-service-rest", r -> r
-                        .path("/api/tracking/**")
+                        .path("/tracking-service/api/tracking/**")
                         .filters(f -> f
+                                .rewritePath("/tracking-service/(?<segment>.*)", "/${segment}")
                                 .circuitBreaker(config -> config
                                         .setName("trackingServiceCircuitBreaker")))
                         .uri("lb://TRACKING-SERVICE"))
 
-                // Tracking Service WebSocket Routes
+                // Tracking Service WebSocket Routes: /tracking-service/ws/tracking/** -> /ws/tracking/**
                 .route("tracking-service-ws", r -> r
-                        .path("/ws/tracking/**")
+                        .path("/tracking-service/ws/tracking/**")
+                        .filters(f -> f
+                                .rewritePath("/tracking-service/(?<segment>.*)", "/${segment}"))
                         .uri("lb://TRACKING-SERVICE"))
 
-                // Notification Service Routes
+                // Notification Service Routes: /notification-service/api/notifications/** -> /api/notifications/**
                 .route("notification-service", r -> r
-                        .path("/api/notifications/**")
+                        .path("/notification-service/api/notifications/**")
+                        .filters(f -> f
+                                .rewritePath("/notification-service/(?<segment>.*)", "/${segment}"))
                         .uri("lb://NOTIFICATION-SERVICE"))
 
                 .build();
@@ -110,7 +135,7 @@ public class GatewayConfig {
         return exchange -> {
             String userId = exchange.getRequest().getHeaders().getFirst("X-User-Id");
             if (userId == null) {
-                userId = exchange.getRequest().getRemoteAddress().getAddress().getHostAddress();
+                userId = Objects.requireNonNull(exchange.getRequest().getRemoteAddress()).getAddress().getHostAddress();
             }
             return Mono.just(userId);
         };

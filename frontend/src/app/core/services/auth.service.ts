@@ -7,8 +7,8 @@ import { LoginRequest, RegisterRequest, AuthResponse, User } from '../../shared/
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  // Gateway routes: /auth/login and /auth/register
-  private url = `${environment.apiUrl}/auth`;
+  // All requests go through gateway with service-name prefix
+  private url = `${environment.apiUrl}/user-service/auth`;
   private currentUserSubject = new BehaviorSubject<User | null>(this.getStoredUser());
   currentUser$ = this.currentUserSubject.asObservable();
 

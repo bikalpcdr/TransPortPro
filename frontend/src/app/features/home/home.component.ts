@@ -80,7 +80,7 @@ import { RouterLink } from '@angular/router';
 
       <!-- Footer -->
       <footer class="footer">
-        <p>© 2024 TransPortPro. All rights reserved.</p>
+        <p>© 2026 TransPortPro. All rights reserved.</p>
       </footer>
 
     </div>
